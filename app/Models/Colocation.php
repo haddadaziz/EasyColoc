@@ -15,4 +15,8 @@ class Colocation extends Model
     {
         return $this->hasMany(Expense::class);
     }
+    public function categories()
+    {
+        return $this->hasMany(Category::class);
+    }
 }

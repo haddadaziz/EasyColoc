@@ -33,7 +33,6 @@ class ColocationController extends Controller
             'invitation_token' => Str::random(10),
             'status' => 'active',
         ]);
-        // Lier l'utilisateur comme owner dans la table pivot
         $colocation->users()->attach(Auth::id(), ['role' => 'owner']);
         return redirect()->route('dashboard')->with('success', 'Colocation créée avec succès !');
     }

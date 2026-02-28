@@ -1,36 +1,71 @@
 <x-app-layout>
-    <div class="p-6">
-        @if($colocation)
-            @if($colocation->pivot->role === 'owner')
-                <div class="mb-6 flex justify-end">
-                    <a href="{{ route('expenses.create') }}" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg text-sm px-5 py-2.5">
-                        + Ajouter une dépense
-                    </a>
+    <div class="py-12 bg-gray-50 min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            
+            {{-- 1. Cartes de résumé --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+                    <p class="text-sm font-medium text-gray-500 uppercase">Je dois au total</p>
+                    <p class="text-2xl font-bold text-red-600">{{ number_format($totalDu, 2) }} DH</p>
                 </div>
-            @endif
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <div class="p-6 bg-white border border-gray-200 rounded-lg shadow">
-                    <h5 class="mb-2 text-sm font-bold tracking-tight text-gray-500 uppercase">Mon Solde actuel</h5>
-                    <p class="text-2xl font-extrabold text-green-600">+150.00 DH</p>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+                    <p class="text-sm font-medium text-gray-500 uppercase">On me doit au total</p>
+                    <p class="text-2xl font-bold text-green-600">{{ number_format($totalRecevoir, 2) }} DH</p>
                 </div>
-
-                <div class="p-6 bg-white border border-gray-200 rounded-lg shadow">
-                    <h5 class="mb-2 text-sm font-bold tracking-tight text-gray-500 uppercase">Réputation</h5>
-                    <p class="text-2xl font-extrabold text-indigo-600">{{ auth()->user()->reputation }} pts</p>
-                </div>
-
-                <div class="p-6 bg-white border border-gray-200 rounded-lg shadow">
-                    <h5 class="mb-2 text-sm font-bold tracking-tight text-gray-500 uppercase">Ma Coloc</h5>
-                    <p class="text-2xl font-extrabold text-gray-900 capitalize">{{ $colocation->name }}</p>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-500">
+                    <p class="text-sm font-medium text-gray-500 uppercase">Balance globale</p>
+                    <p class="text-2xl font-bold {{ ($totalRecevoir - $totalDu) >= 0 ? 'text-green-600' : 'text-red-600' }}">
+                        {{ number_format($totalRecevoir - $totalDu, 2) }} DH
+                    </p>
                 </div>
             </div>
-        @else
-            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
-                <p class="text-yellow-700">Vous ne faites partie d'aucune colocation. 
-                    <a href="{{ route('colocation.create') }}" class="font-bold underline">Créez-en une ici</a>.
-                </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {{-- 2. Liste : Ce que je dois --}}
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Détails de mes dettes</h3>
+                    <div class="space-y-3">
+                        @forelse($mesDettes as $dette)
+                            <div class="flex justify-between items-center p-4 bg-red-50 rounded-lg">
+                                <div>
+                                    <span class="text-xs font-bold text-red-400 uppercase tracking-widest">{{ $dette->expense->category->name ?? 'Dépense' }}</span>
+                                    <p class="font-bold text-gray-900">{{ $dette->expense->title }}</p>
+                                    <p class="text-xs text-gray-500">Payé par {{ $dette->expense->user->name }}</p>
+                                </div>
+                                <span class="font-black text-red-700">{{ number_format($dette->amount_due, 2) }} DH</span>
+                            </div>
+                        @empty
+                            <p class="text-center text-gray-400 py-4 italic">Aucune dette, tu es un bon colocataire ! ✨</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                {{-- 3. Liste : On me doit --}}
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Remboursements à recevoir</h3>
+                    <div class="space-y-3">
+                        @forelse($onMeDoit as $creance)
+                            <div class="flex justify-between items-center p-4 bg-green-50 rounded-lg">
+                                <div>
+                                    <p class="font-bold text-gray-900">{{ $creance->expense->title }}</p>
+                                    <p class="text-xs text-gray-500">Dû par <span class="font-bold underline">{{ $creance->user->name }}</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-black text-green-700">{{ number_format($creance->amount_due, 2) }} DH</p>
+                                    <form action="{{ route('settlements.pay', $creance) }}" method="POST">
+                                        @csrf
+                                        <button class="text-[10px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 uppercase font-bold transition">
+                                            Valider Reçu
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-center text-gray-400 py-4 italic">Personne ne te doit rien.</p>
+                        @endforelse
+                    </div>
+                </div>
             </div>
-        @endif
+        </div>
     </div>
 </x-app-layout>

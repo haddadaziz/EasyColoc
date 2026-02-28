@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('settlements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('expense_id')->constrained()->onDelete('cascade');
-            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Celui qui doit rembourser
-            $table->decimal('amount_due', 10, 2); // Sa part (ex: 50.00 si ils sont 3)
-            $table->boolean('is_paid')->default(false); // Pour ton US "Marquer comme payé"
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->decimal('amount_due', 10, 2);
+            $table->boolean('is_paid')->default(false);
             $table->timestamps();
         });
     }

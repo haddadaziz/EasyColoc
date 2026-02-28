@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\Auth;
 
 class ExpenseController extends Controller
 {
-    /**
-     * Affiche le formulaire de création de dépense
-     */
     public function create()
     {
         $colocation = Auth::user()->colocations()->first();
@@ -22,9 +19,6 @@ class ExpenseController extends Controller
         return view('expenses.create', compact('colocation'));
     }
 
-    /**
-     * Enregistre la dépense et divise la part entre les membres
-     */
     public function store(Request $request)
     {
         $colocation = Auth::user()->colocations()->first();
@@ -36,16 +30,17 @@ class ExpenseController extends Controller
         $request->validate([
             'title' => 'required|string|max:255',
             'amount' => 'required|numeric|min:1',
-            'category' => 'required|string',
+            'category_id' => 'required|exists:categories,id', // Changé ici
             'expense_date' => 'required|date',
             'paid_by' => 'required|exists:users,id',
         ]);
+
         $expense = Expense::create([
             'colocation_id' => $colocation->id,
             'user_id' => $request->paid_by,
             'title' => $request->title,
             'amount' => $request->amount,
-            'category' => $request->category,
+            'category_id' => $request->category_id, // Changé ici
             'expense_date' => $request->expense_date,
         ]);
 
@@ -56,29 +51,59 @@ class ExpenseController extends Controller
             $share = $request->amount / $memberCount;
 
             foreach ($members as $member) {
-                if ($member->id != $request->paid_by) {
-                    Settlement::create([
-                        'expense_id' => $expense->id,
-                        'user_id' => $member->id,
-                        'amount_due' => $share,
-                        'is_paid' => false,
-                    ]);
-                }
+                Settlement::create([
+                    'expense_id' => $expense->id,
+                    'user_id' => $member->id,
+                    'amount_due' => $share,
+                    'is_paid' => ($member->id == $request->paid_by),
+                ]);
             }
         }
 
-        return redirect()->route('dashboard')->with('success', 'Dépense enregistrée et répartie !');
+        return redirect()->route('expenses.index')->with('success', 'Dépense enregistrée et répartie !');
     }
-    public function index()
+    public function index(Request $request)
     {
-        $colocation = auth()->user()->colocations()->first();
+        $user = auth()->user();
+        $colocation = $user->colocations()->first();
 
         if (!$colocation) {
             return redirect()->route('dashboard')->with('error', 'Rejoignez une coloc d\'abord !');
         }
 
-        $expenses = $colocation->expenses()->with('user')->orderBy('created_at', 'desc')->get();
+        $query = $colocation->expenses()->with(['user', 'category']);
 
-        return view('expenses.index', compact('expenses', 'colocation'));
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        $expenses = $query->orderBy('expense_date', 'desc')->get();
+
+        $categories = $colocation->categories;
+        $members = $colocation->users;
+
+        return view('expenses.index', compact('expenses', 'colocation', 'categories', 'members'));
+    }
+    public function markAsPaid(Settlement $settlement)
+    {
+        if ($settlement->expense->user_id !== auth()->id()) {
+            return back()->with('error', 'Seul celui qui a payé peut valider le remboursement.');
+        }
+
+        $settlement->update(['is_paid' => true]);
+
+        return back()->with('success', 'Remboursement validé !');
+    }
+    public function destroy(Expense $expense)
+    {
+        if ($expense->user_id !== auth()->id()) {
+            return back()->with('error', 'Tu ne peux pas supprimer une dépense que tu n\'as pas payée.');
+        }
+
+        $expense->delete();
+        return back()->with('success', 'Dépense supprimée avec succès.');
     }
 }
