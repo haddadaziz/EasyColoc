@@ -10,6 +10,8 @@ use App\Mail\ColocationInvitation;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use App\Models\Invitation;
+use App\Models\Settlement;
+use App\Models\User;
 
 class ColocationController extends Controller
 {
@@ -86,8 +88,52 @@ class ColocationController extends Controller
 
         $user->colocations()->attach($invitation->colocation_id, ['role' => 'member']);
 
-        $invitation->delete();
+        $invitation->update(['status' => 'accepted']);
 
         return redirect()->route('dashboard')->with('success', 'Bienvenue ! Vous avez rejoint la colocation avec succès.');
+    }
+    public function leave()
+    {
+        $user = auth()->user();
+        $colocation = $user->colocations()->wherePivot('left_at', null)->first();
+
+        if (!$colocation) {
+            abort(403, 'Vous n\'êtes pas dans une colocation active.');
+        }
+        //reucper les dettes non payées de l'utilisateur
+        $hasDebts = Settlement::where('user_id', $user->id)->where('is_paid', false)->exists();
+
+        // si c true -1 score si c false +1
+        $hasDebts ? $user->decrement('reputation_score') : $user->increment('reputation_score');
+
+        $user->colocations()->updateExistingPivot($colocation->id, ['left_at' => now()]);
+
+        return redirect()->route('dashboard')->with('success', "Vous avez quitté la colocation.");
+    }
+
+    public function cancel()
+    {
+        $owner = auth()->user();
+        $colocation = $owner->colocations()->wherePivot('role', 'owner')->where('status', 'active')->first();
+
+        if (!$colocation) {
+            abort(403, 'Vous n\'êtes pas owner de cette colocation.');
+        }
+        // Recup toutes les dettes non payées de la coloc
+        $debts = Settlement::where('is_paid', false)
+            ->whereHas('expense', fn($q) => $q->where('colocation_id', $colocation->id))
+            ->get();
+
+        foreach ($debts as $debt) {
+            $debt->update(['user_id' => $owner->id]);
+        }
+        // calcul reputation owner selon les dettes restantes
+        $debts->count() > 0 ? $owner->decrement('reputation_score') : $owner->increment('reputation_score');
+
+        // fermer la coloc
+        $colocation->update(['status' => 'cancelled']);
+        $colocation->users()->updateExistingPivot($colocation->users->pluck('id'), ['left_at' => now()]);
+
+        return redirect()->route('dashboard')->with('success', "Colocation annulée. Dettes imputées à l'owner.");
     }
 }

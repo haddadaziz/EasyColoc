@@ -6,6 +6,7 @@ use App\Http\Controllers\ColocationController;
 use App\Http\Controllers\ExpenseController;
 use App\Models\Settlement;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\AdminController;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -59,7 +60,8 @@ Route::middleware('auth')->group(function () {
     // Système d'Invitation (Email)
     Route::post('/colocation/invite', [ColocationController::class, 'invite'])->name('colocation.invite');
     Route::get('/colocation/accept/{token}', [ColocationController::class, 'acceptInvitation'])->name('colocation.accept');
-
+    Route::post('/colocation/leave', [ColocationController::class, 'leave'])->name('colocation.leave');
+    Route::post('/colocation/cancel', [ColocationController::class, 'cancel'])->name('colocation.cancel');
     // Gestion des Dépenses
     Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses/store', [ExpenseController::class, 'store'])->name('expenses.store');
@@ -75,6 +77,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    Route::get('/admin/users', [AdminController::class, 'index'])->name('admin.users');
+    Route::post('/admin/users/{user}/ban', [AdminController::class, 'toggleBan'])->name('admin.user.ban');
 });
 
 require __DIR__ . '/auth.php';

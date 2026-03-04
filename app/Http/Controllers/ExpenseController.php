@@ -11,20 +11,23 @@ class ExpenseController extends Controller
 {
     public function create()
     {
-        $colocation = Auth::user()->colocations()->first();
+        $user = auth()->user();
+        $colocation = $user->colocations()->wherePivot('left_at', null)->first();
 
-        if (!$colocation) {
-            return redirect()->route('dashboard')->with('error', 'Vous devez faire partie d\'une colocation pour ajouter une dépense.');
+        // VERROU : Si la coloc est annulée, on redirige avec une erreur
+        if (!$colocation || $colocation->status === 'cancelled') {
+            return redirect()->route('dashboard')->with('error', 'Action impossible : cette colocation est en cours de fermeture.');
         }
+
         return view('expenses.create', compact('colocation'));
     }
 
     public function store(Request $request)
     {
-        $colocation = Auth::user()->colocations()->first();
+        $colocation = Auth::user()->colocations()->wherePivot('left_at', null)->first();
 
-        if (!$colocation) {
-            abort(403, 'Colocation introuvable.');
+        if(!$colocation || $colocation->status ==='cancelled'){
+            return redirect()->route('dashboard')->with('error', 'Action impossible : cette colocation est fermée.');
         }
 
         $request->validate([
@@ -94,7 +97,7 @@ class ExpenseController extends Controller
         }
 
         $settlement->update(['is_paid' => true]);
-
+        $settlement->expense->user->increment('reputation_score', 1);
         return back()->with('success', 'Remboursement validé !');
     }
     public function destroy(Expense $expense)

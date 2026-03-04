@@ -10,32 +10,32 @@
                 </a>
             </li>
             @if(auth()->user()->colocations->isNotEmpty())
-                <li>
-                    <a href="{{ route('colocation.index') }}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
-                        <span class="flex-1 ms-3 whitespace-nowrap">Ma Colocation</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('expenses.index') }}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
-                        <span class="flex-1 ms-3 whitespace-nowrap">Dépenses</span>
-                    </a>
-                </li>
+            <li>
+                <a href="{{ route('colocation.index') }}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
+                    <span class="flex-1 ms-3 whitespace-nowrap">Ma Colocation</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('expenses.index') }}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
+                    <span class="flex-1 ms-3 whitespace-nowrap">Dépenses</span>
+                </a>
+            </li>
             @endif
             @if(auth()->user()->colocations->isEmpty())
-                <li class="pt-4 mt-4 border-t border-gray-100">
-                    <span class="px-3 text-xs font-semibold text-gray-500 uppercase">Configuration</span>
-                </li>
-                <li>
-                    <a href="{{ route('colocation.create') }}" class="flex items-center p-2 text-indigo-600 rounded-lg hover:bg-indigo-50">
-                        <span class="ms-3">Créer une Coloc</span>
-                    </a>
-                </li>
+            <li class="pt-4 mt-4 border-t border-gray-100">
+                <span class="px-3 text-xs font-semibold text-gray-500 uppercase">Configuration</span>
+            </li>
+            <li>
+                <a href="{{ route('colocation.create') }}" class="flex items-center p-2 text-indigo-600 rounded-lg hover:bg-indigo-50">
+                    <span class="ms-3">Créer une Coloc</span>
+                </a>
+            </li>
             @endif
-
+            
             @if(auth()->user()->role_global === 'admin')
             <li class="pt-4 mt-4 border-t border-gray-200">
-                <span class="text-xs text-gray-500 uppercase px-3">Administration</span>
-                <a href="#" class="flex items-center p-2 text-red-600 rounded-lg hover:bg-red-50 group">
+                <span class="text-xs text-gray-500 uppercase px-3 block mb-2">Administration</span>
+                <a href="{{ route('admin.users') }}" class="flex items-center p-2 text-indigo-700 rounded-lg hover:bg-indigo-50 group font-bold">
                     <span class="ms-3">Dashboard Global</span>
                 </a>
             </li>
